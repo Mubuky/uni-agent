@@ -85,16 +85,20 @@ class Trajectory:
         extra_fields: Gateway-owned extension fields, such as trajectory
             materialization metadata consumed by training adapters and the
             ``min_global_steps``/``max_global_steps`` weight-version span.
+        response_topk_ids: Optional sampler top-k token IDs aligned with
+            ``response_ids`` (shape ``(len(response_ids), k)``, ``int32``);
+            continuation context tokens carry uniform dummy IDs ``0..k-1``.
+        response_topk_log_probs: Optional sampler top-k log-probabilities
+            aligned with ``response_topk_ids`` (shape ``(len(response_ids), k)``,
+            ``float32``); continuation context tokens carry ``-log(k)``.
+        response_support_complete: Optional per-token boolean coverage receipts
+            aligned with ``response_ids`` indicating whether the recorded top-k
+            head covers the sampler's truncated support.
     """
 
     prompt_ids: list[int]
     response_ids: list[int]
     response_mask: list[int]
-    generation_spans: list[tuple[int, int]] = field(default_factory=list)
-    messages: list[dict[str, Any]] | None = None
-    model_messages: list[dict[str, Any]] | None = None
-    model_tools: list[dict[str, Any]] | None = None
-    tools: list[dict[str, Any]] | None = None
     response_logprobs: list[float] | None = None
     finished: bool | None = None
     reward_score: float | None = None
@@ -104,3 +108,7 @@ class Trajectory:
     routed_experts: torch.Tensor | np.ndarray | None = None
     multi_modal_data: dict[str, Any] | None = None
     extra_fields: dict[str, Any] = field(default_factory=dict)
+    response_topk_ids: torch.Tensor | np.ndarray | None = None
+    response_topk_log_probs: torch.Tensor | np.ndarray | None = None
+    response_support_complete: torch.Tensor | np.ndarray | None = None
+    generation_spans: list[tuple[int, int]] = field(default_factory=list)

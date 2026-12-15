@@ -7,22 +7,22 @@ TransferQueue serialization, and multi-policy interfaces.
 
 ## Source revisions
 
-Reviewed on 2026-11-11:
+Reviewed on 2026-12-15 against upstream Uni-Agent
+`b723dd69c4152e7a20b0b1252d2bc0d9302d2f5c`. The companion gitlink points
+to Mubuky/verl at `73efa1fe91794cd7945cb1f419b4213df412eba2`, based on
+upstream's `769b3e600203af5257caad7b7cdb4588b75e4e2e` with its 0.10.0
+release version stamp.
 
-| Source | Revision |
-| --- | --- |
-| `verl-project/uni-agent:main` | `78348025ac6a5383ad62f17f78e67e943472caef` |
-| `XiaomiMiMo/uni-agent:mimo-oss` | `c63e0b01c375ebede95e01fe92bc367df24e5bf3` |
-| Common ancestor | `eac798589593503924dba0e340c6a6b8f186896e` |
-| Upstream Uni-Agent's verl base | `2bc6ac46043e31855cea194236ff7548c91817c8` |
-| Companion verl gitlink | `d799866371163b0762302f2a7e5a1f09e15ee9d8` |
-| Existing downstream MiMo verl | `79090e58195e80a9cfe251c95ae7a78a2132b6e2` |
+Use native trajectory selection, per-session TransferQueue status, episode
+tracing, top-k alignment and routing. Selector message history follows the
+native opt-in path. The fork no longer stores four additional message and tool
+views per trajectory or emits a second transcript. Runners record their native
+messages. The session dump adds generation spans to the token arrays and the
+runner result plus weight range to the summary. A failed selection after
+finalization cannot abort an already released route.
 
-The MiMo delta is `eac79858..c63e0b01`: 26 files, 5,002 insertions and
-104 deletions. The transplant was reviewed against that delta, then compared
-with upstream main. It is not a reverse diff replacing main with the older fork.
-The upstream main head was checked again after implementation and remained
-`78348025`.
+The November transplant compared `XiaomiMiMo/uni-agent:mimo-oss`
+`c63e0b01` to its common ancestor `eac79858` and upstream `78348025`.
 
 ## Retained patches
 
@@ -31,7 +31,7 @@ The upstream main head was checked again after implementation and remained
 | Raw custom tools | Retain custom declarations alongside upstream's parser-compatible function view. Use the flat declaration and raw input when the tokenizer template supports freeform calls; otherwise reuse the native function envelope. Preserve raw direct XML JSON/JavaScript bodies and the normal backend parser for parameter-tag bodies. |
 | Reasoning and replay | Split template-owned thinking from visible output, retain Anthropic thinking blocks and emit thinking/signature delta events, remove trailing EOS from visible tool content, and compare raw/replayed arguments semantically without changing generated token IDs. |
 | Long Responses requests | Start SSE before waiting for model completion, emit `response.in_progress` heartbeats, cancel the generation when the stream closes, and report failures through `response.failed` and `error`. The native output-item serializer, namespaces, custom-tool round trip and completion status are reused. |
-| Generation provenance | Export actual generation spans for linear and tree trajectories. Carry them through context merges, rollback, compaction and shared-prefix materialization. Export semantic and template-facing transcripts alongside native token arrays. |
+| Generation provenance | Export actual generation spans for linear and tree trajectories. Carry them through context merges, rollback, compaction and shared-prefix materialization. |
 | Training signals | Retain MiMo's optional repetition detector, tool-error masks and turn indices in `trajectory_signals.py`. Read annotations from native `runner_reward_info.reward_context`. Keep ordinary `response_mask` and `loss_mask` under native framework ownership. |
 | Failure lifecycle | Keep failed snapshots unscored, preserve lifecycle records, and release aborted routes. Runner waiting and timeouts use the native lifecycle. |
 
@@ -99,7 +99,7 @@ and new regression coverage; the old test files are not copied wholesale.
 | `gateway/manager.py` | Retain state inspection and abort-route cleanup; keep upstream placement. |
 | `gateway/session/codec.py` | Retain missing protocol/projection behavior; reuse native Continuous Token and backend parsers. |
 | `gateway/session/session.py` | Retain generation spans and failure snapshots on the upstream manager. |
-| `gateway/session/types.py` | Retain generation/transcript fields; keep typed reward fields. |
+| `gateway/session/types.py` | Add generation spans to native trajectories. |
 
 Source tests cover dataset timeout, runner CPU allocation, request-idle timeout,
 repetition, tool errors, framework generation, Anthropic/Responses adapters,
@@ -110,7 +110,7 @@ recipe-level features. Native runner timeout behavior is retained. Retained algo
 and `tests/uni_agent/gateway/test_mimo_contract.py`; native suites continue to cover
 rollback, coalescing, media, tree branches and framework admission.
 
-## Compatibility and validation
+## Historical validation on the November base
 
 The reviewed combination is Uni-Agent code `130b368ceeb667d16f332b83f1a360d6220cbb17`, companion verl
 `d799866371163b0762302f2a7e5a1f09e15ee9d8`, and unchanged

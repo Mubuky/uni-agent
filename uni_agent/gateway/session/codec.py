@@ -272,9 +272,15 @@ class MessageCodec:
             and reasoning_effort != "none"
         )
         self._mm_processor_kwargs = dict(mm_processor_kwargs or {})
+        ct_hf_model_type = hf_model_type
+        if normalized_model_type in {"qwen4_exp", "qwen4_exp_text"}:
+            from verl.utils.tokenizer.continuous_token_wiring import _MODEL_TYPE_TO_FAMILY
+
+            if normalized_model_type not in _MODEL_TYPE_TO_FAMILY:
+                ct_hf_model_type = "qwen3_5"
         self._continuous_token_builder = create_continuous_token_builder(
             tokenizer,
-            hf_model_type=hf_model_type,
+            hf_model_type=ct_hf_model_type,
             chat_template_kwargs=self._apply_chat_template_kwargs,
             mm_processor_kwargs=self._mm_processor_kwargs,
             processor=processor,
@@ -418,6 +424,28 @@ class MessageCodec:
             videos=video_data,
         )
 
+    def align_response_metadata(
+        self,
+        merge_result: MergeResult,
+        response_mask: list[int],
+        response_logprobs: list[float] | None = None,
+        *,
+        assistant_logprobs: list[float] | None = None,
+    ) -> tuple[list[int], list[float] | None]:
+        """Align response masks and logprobs for an already-computed ``MergeResult``."""
+        if assistant_logprobs is None and merge_result.kind != "assistant":
+            return self._continuous_token_builder.align_response_metadata(
+                merge_result,
+                response_mask,
+                response_logprobs,
+            )
+        return self._continuous_token_builder.align_response_metadata(
+            merge_result,
+            response_mask,
+            response_logprobs,
+            assistant_logprobs=assistant_logprobs,
+        )
+
     def merge_assistant_tokens(
         self,
         runtime_token_ids: list[int],
@@ -434,7 +462,7 @@ class MessageCodec:
         )
         if response_mask is None:
             return merge_result
-        response_mask, response_logprobs = self._continuous_token_builder.align_response_metadata(
+        response_mask, response_logprobs = self.align_response_metadata(
             merge_result,
             response_mask,
             response_logprobs,
@@ -522,7 +550,7 @@ class MessageCodec:
             )
         if response_mask is None:
             return merge_result
-        response_mask, response_logprobs = self._continuous_token_builder.align_response_metadata(
+        response_mask, response_logprobs = self.align_response_metadata(
             merge_result,
             response_mask,
             response_logprobs,

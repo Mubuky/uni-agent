@@ -221,6 +221,39 @@ Uni-Agent supports multiple sandbox backends. Choose the backend that matches yo
         egress allowlist; a private worker address or `127.0.0.1` is not
         reachable from the E2B cloud.
 
+=== "AgentKit"
+
+    **Remote cloud service.** Create an [AgentKit sandbox template](https://docs.volcengine.com/docs/agentkit/tool-overview?lang=zh)
+    and obtain its tool ID. AIO, Code, and Skills templates have been verified
+    for command execution and file transfer. ArkClaw and Hermes do not expose
+    the command endpoint used by this provider in the tested configurations.
+
+    ```bash
+    pip install 'agentkit-sdk-python>=0.9.2,<1'
+    export VOLCENGINE_ACCESS_KEY="<access-key>"
+    export VOLCENGINE_SECRET_KEY="<secret-key>"
+    export AGENTKIT_TOOL_ID="<tool-id>"
+    ```
+
+    ```python
+    from uni_agent.sandbox import SandboxConfig
+
+    config = SandboxConfig(provider="agentkit", runtime_timeout=3600)
+    ```
+
+    The region defaults to `cn-beijing`; set `AGENTKIT_REGION` or pass
+    `sandbox_kwargs={"region": "cn-beijing", "tool_id": "<tool-id>"}` to override
+    the region and tool selection. Use the start/stop example below to run a
+    command. The template supplies the image and must include `bash`, `mktemp`,
+    and `base64`. Omit `image`, or set `sandbox_kwargs.expected_image` to the
+    template image when the task requires an `image`. Runtime image mounts and
+    executable path overrides are not supported.
+
+    Pass `timeout` to `sandbox.exec()` or `sandbox.exec_shell()` to set a
+    per-command deadline. If omitted, the provider waits for the command to
+    finish without a separate HTTP deadline; `runtime_timeout` still limits
+    the session lifetime.
+
 === "OpenYuanrong"
 
     **Remote or self-hosted service.** [OpenYuanrong](https://docs.openyuanrong.org/zh-cn/latest/index.html) provides elastic sandbox management for distributed agent workloads.
@@ -312,6 +345,57 @@ Uni-Agent supports multiple sandbox backends. Choose the backend that matches yo
 
     For in-sandbox model calls, set `sandbox_kwargs.proxy_port: 38197` in a Task
     Config; `run_task` configures the reverse tunnel from the live Gateway Session.
+
+=== "GKE Agent Sandbox"
+
+    **Self-hosted on Kubernetes.** Each sandbox is a pod on a GKE cluster with the
+    [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) controller installed.
+    Install the client packages listed in [Sandbox](../concepts/sandbox.md#gke-agent-sandbox-gke_agent_sandbox)
+    and run with Kubernetes credentials for the namespace.
+
+    ```python
+    from uni_agent.sandbox import SandboxConfig
+
+    config = SandboxConfig(
+        provider="gke_agent_sandbox",
+        image="python:3.12",
+        runtime_timeout=3600,
+        sandbox_kwargs={
+            "namespace": "default",
+            # Optional: node labels the sandbox pods require.
+            "node_selector": {"cloud.google.com/gke-nodepool": "sandbox-cpu-pool"},
+            # Optional: sandboxes have no network access unless rules are given here.
+            "network_policy": {"egress": [{}]},
+        },
+    )
+    ```
+
+=== "boxd"
+
+    **Remote cloud service.** [boxd](https://boxd.sh?ref=uni-agent) runs each sandbox on its own
+    microVM, a full Ubuntu machine with Docker. Install the SDK and set an API key; see
+    [Sandbox](../concepts/sandbox.md#boxd-boxd) for all options.
+
+    ```bash
+    pip install "boxd>=0.3.2"
+    export BOXD_API_KEY="<boxd-api-key>"
+    ```
+
+    ```python
+    from uni_agent.sandbox import SandboxConfig
+
+    config = SandboxConfig(
+        provider="boxd",
+        image="python:3.12",
+        runtime_timeout=3600,
+        sandbox_kwargs={
+            # Optional: region ("fra" or "nyc") and machine size.
+            "region": "nyc",
+            "vcpu": 2,
+            "memory": "8G",
+        },
+    )
+    ```
 
 `image_mounts` allows Uni-Agent to attach self-contained runtime images for black-box
 agent harnesses to task sandboxes while keeping harness dependencies isolated
@@ -461,13 +545,30 @@ After configuring a supported backend above, run the complete connectivity and p
       python examples/quickstart/sandbox/demo.py
     ```
 
+=== "GKE Agent Sandbox"
+
+    ```bash
+    DEBUG_MODE=1 SANDBOX_PROVIDER=gke_agent_sandbox SANDBOX_NAMESPACE=<namespace> \
+      python examples/quickstart/sandbox/demo.py
+    ```
+
+    Sandboxes have no network access by default, so the demo's `pip install numpy` step
+    fails unless `IMAGE` already contains numpy.
+
+=== "boxd"
+
+    ```bash
+    DEBUG_MODE=1 SANDBOX_PROVIDER=boxd IMAGE=python:3.12 \
+      python examples/quickstart/sandbox/demo.py
+    ```
+
 Next, [verify task oracle solutions](oracle-verification.md) against the configured sandbox before running agent inference or training.
 
 ## Build a Tool Image (Sidecar)
 
 You can ask an AI assistant to follow this section. Provide the tool's name, version, and any custom scripts or dependencies.
 
-On Docker, Modal, OpenYuanRong, or OpenJiuwen agent-dx, use [`image_mounts`](../concepts/sandbox.md#runtime-images) to add a tool without rebuilding the task image.
+On Docker, Modal, OpenYuanRong, OpenJiuwen agent-dx, or boxd, use [`image_mounts`](../concepts/sandbox.md#runtime-images) to add a tool without rebuilding the task image.
 Copy a Dockerfile and `build_tool.sh` into `examples/my_tool_swe_task/` from one of these examples:
 
 | Runtime | Dockerfile | Build script |
