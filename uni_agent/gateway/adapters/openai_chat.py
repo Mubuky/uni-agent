@@ -13,8 +13,7 @@ from uuid import uuid4
 
 from fastapi.responses import StreamingResponse
 
-from uni_agent.gateway.session.session import GenerationOutcome
-from uni_agent.gateway.session.types import InternalGenerationRequest
+from uni_agent.gateway.session.types import GenerationOutcome, InternalGenerationRequest
 from uni_agent.gateway.utils import normalize_tool_arguments
 
 from .types import MalformedRequestError

@@ -23,6 +23,7 @@ from uni_agent.gateway.session.topk import (
 )
 from uni_agent.gateway.session.types import (
     AgentContext,
+    GenerationOutcome,
     InternalGenerationRequest,
     SessionHandle,
     Trajectory,
@@ -183,27 +184,6 @@ class EncodedData:
     last_assistant_start: LastAssistantStart | None = None
     rollback_applied: bool = False
     rollback_dropped_trainable_tokens: int = 0
-
-
-@dataclass
-class GenerationOutcome:
-    """Business result returned by ``GatewaySession.run_generation``.
-
-    The session emits this instead of an HTTP response dict. ``_GatewayActor``
-    passes it to the provider adapter for wire response serialization.
-
-    Attributes:
-        assistant_msg: Decoded assistant message, or an empty assistant message
-            for length-exhausted early returns.
-        finish_reason: Finish reason returned to the actor for serialization.
-        prompt_tokens: Number of context tokens sent to the backend.
-        completion_tokens: Number of generated response tokens.
-    """
-
-    assistant_msg: dict[str, Any]
-    finish_reason: str
-    prompt_tokens: int
-    completion_tokens: int
 
 
 def _merge_routed_experts(previous: Any | None, latest: Any) -> Any:

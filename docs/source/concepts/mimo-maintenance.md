@@ -21,6 +21,10 @@ messages. The session dump adds generation spans to the token arrays and the
 runner result plus weight range to the summary. A failed selection after
 finalization cannot abort an already released route.
 
+Wire adapters import their typed generation result without starting Ray or
+loading Torch and the model codec. The gateway actor and codec are loaded when
+requested. This lets hosted policies use the same protocol implementation.
+
 The November transplant compared `XiaomiMiMo/uni-agent:mimo-oss`
 `c63e0b01` to its common ancestor `eac79858` and upstream `78348025`.
 

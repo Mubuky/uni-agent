@@ -18,8 +18,7 @@ from uuid import uuid4
 
 from fastapi.responses import StreamingResponse
 
-from uni_agent.gateway.session.session import GenerationOutcome
-from uni_agent.gateway.session.types import InternalGenerationRequest, UnsupportedMediaError
+from uni_agent.gateway.session.types import GenerationOutcome, InternalGenerationRequest, UnsupportedMediaError
 
 from .openai_chat import openai_to_internal
 from .types import MalformedRequestError
