@@ -78,6 +78,7 @@ async def test_responses_compaction_preserves_tokens_masks_and_generation_spans(
         uid="question",
     )
     assert torch.equal(field["loss_mask"], field["response_mask"])
+    assert "tool_call_error_mask" not in field and "repetition_mask" not in field
     assert (field["turn_index"][field["response_mask"] == 0] == -1).all()
     assert field["session_id"] == 0 and tag["uid"] == "question"
 
@@ -237,6 +238,7 @@ async def test_empty_generation_retains_turn_alignment(session_cls, keep_empty_a
     field, _ = framework._trajectory_to_tq_field_and_tag(
         trajectory=trajectories[0], sample_fields={}, session_index=0, global_steps=1, uid="empty"
     )
+    assert "tool_call_error_mask" not in field and "repetition_mask" not in field
     assert (field["turn_index"][field["response_mask"] == 1] == int(keep_empty_assistant)).all()
 
 

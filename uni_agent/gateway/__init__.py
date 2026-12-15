@@ -1,5 +1,11 @@
 """Wire adapters are also usable outside Ray workers."""
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .gateway import GatewayActor
+    from .manager import GatewayManager
+
 __all__ = ["GatewayActor", "GatewayManager"]
 
 

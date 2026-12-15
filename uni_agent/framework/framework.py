@@ -415,6 +415,7 @@ class GatewayAgentFramework(AgentFramework):
         mask_unfinished_episode: bool = False,
         repetition_detect: dict | None = None,
         ship_turn_index: bool = False,
+        ship_tool_call_error_mask: bool = False,
         trajectory_postprocessor: TrajectoryPostprocessor | None = None,
         trajectory_postprocessor_kwargs: dict[str, object] | None = None,
         episode_tracer: EpisodeTracer | None = None,
@@ -442,6 +443,9 @@ class GatewayAgentFramework(AgentFramework):
         if type(ship_turn_index) is not bool:
             raise ValueError("ship_turn_index must be a bool")
         self._ship_turn_index = ship_turn_index
+        if type(ship_tool_call_error_mask) is not bool:
+            raise ValueError("ship_tool_call_error_mask must be a bool")
+        self._ship_tool_call_error_mask = ship_tool_call_error_mask
         self._trajectory_postprocessor = trajectory_postprocessor
         self._trajectory_postprocessor_kwargs = trajectory_postprocessor_kwargs or {}
         self._episode_tracer = episode_tracer or rl_insight_episode_tracer
@@ -539,8 +543,11 @@ class GatewayAgentFramework(AgentFramework):
             trajectory_postprocessor_kwargs = dict(postprocessor_kwargs)
 
         framework_kwargs: dict[str, object] = {
-            "repetition_detect": af_cfg.get("repetition_detect"),
-            "ship_turn_index": af_cfg.get("ship_turn_index", False),
+            **{
+                k: af_cfg[k]
+                for k in ("repetition_detect", "ship_turn_index", "ship_tool_call_error_mask")
+                if k in af_cfg
+            },
             "runner_registry": runner_registry,
             "custom_reward_function_configured": custom_reward_function_path is not None,
             "rollout_config": config.actor_rollout_ref.rollout,
@@ -1354,7 +1361,6 @@ class GatewayAgentFramework(AgentFramework):
         extra = traj.extra_fields or {}
         return {
             "weight_versions": {key: extra.get(key) for key in ("min_global_steps", "max_global_steps")},
-            "runner_reward_info": extra.get("runner_reward_info"),
             "num_turns": traj.num_turns,
             "finished": traj.finished,
             "reward_score": traj.reward_score,
@@ -1541,12 +1547,12 @@ class GatewayAgentFramework(AgentFramework):
         # Framework-owned masks must win over same-named Gateway extra fields.
         field["response_mask"] = response_mask
         field["loss_mask"] = response_mask
-        field["tool_call_error_mask"], error_alignment, _ = _tool_call_error_mask(trajectory)
-        field["repetition_mask"], repetition_alignment, _ = _repetition_mask(trajectory)
-        if error_alignment != "missing_flags":
-            field["extra_fields"]["tool_call_error_alignment"] = error_alignment
-        if repetition_alignment != "not_detected":
-            field["extra_fields"]["repetition_alignment"] = repetition_alignment
+        if self._ship_tool_call_error_mask:
+            field["tool_call_error_mask"], alignment, _ = _tool_call_error_mask(trajectory)
+            field["extra_fields"]["tool_call_error_alignment"] = alignment
+        if self._repetition_detect["enable"]:
+            field["repetition_mask"], alignment, _ = _repetition_mask(trajectory)
+            field["extra_fields"]["repetition_alignment"] = alignment
         if self._ship_turn_index:
             field["turn_index"], alignment = _turn_index(trajectory)
             field["extra_fields"]["turn_index_alignment"] = alignment

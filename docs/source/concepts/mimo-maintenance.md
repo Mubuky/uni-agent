@@ -41,9 +41,10 @@ The November transplant compared `XiaomiMiMo/uni-agent:mimo-oss`
 
 The repetition detector remains disabled by default. `repetition_detect.zero_reward`
 is an explicit opt-in session-wide reward transformation. `ship_turn_index` is
-also disabled by default. Tool-error flags are projected only when their count
+also disabled by default. Set `ship_tool_call_error_mask` to project tool-error flags when their count
 matches captured generation spans; an alignment failure produces a zero auxiliary
-mask and an explicit status. These auxiliary masks do not reactivate context or
+mask and an explicit status. Unconfigured masks take no queue space. Raw runner
+context stays out of the trajectory summary. Auxiliary masks do not reactivate context or
 padding tokens in the native loss mask.
 
 The single-token n-gram case was corrected during the transplant: its rolling

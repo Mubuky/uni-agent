@@ -6,7 +6,13 @@ serves: trajectory buffering and message encoding/decoding.
 ``InternalGenerationRequest`` is the adapter-to-session request boundary.
 """
 
+from typing import TYPE_CHECKING
+
 from .types import AgentContext, InternalGenerationRequest, SessionHandle, Trajectory
+
+if TYPE_CHECKING:
+    from .codec import MessageCodec
+    from .session import GatewaySession, TrajectoryBuffer
 
 __all__ = [
     "AgentContext",
